@@ -268,3 +268,22 @@ html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:1
 body{width:100%;position:relative}
 *{-webkit-tap-highlight-color:transparent}
 button,a,label,input,select,textarea{touch-action:manipulation}
+
+/* ajustes finos para celular */
+@media (max-width:860px){
+  .login-side::before,.login-side::after{display:none}
+}
+@media (max-width:520px){
+  .photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .photo .row{gap:8px}
+  .photo .btn.sm{padding:9px 10px;letter-spacing:.14em}
+  .photo-frame .ph{font-size:15px}
+  .modal{padding:24px}
+  .code{font-family:var(--body);font-weight:400;font-size:18px;letter-spacing:.06em}
+  .lb-bar{gap:10px}
+  .lb-btn{width:38px;height:38px}
+  .card-head{margin-bottom:18px}
+  .page-head{padding:32px 0 22px}
+  .hero{padding:36px 0 24px}
+}
+.code{font-family:var(--body);font-weight:400;letter-spacing:.06em}

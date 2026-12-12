@@ -36,7 +36,7 @@ const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
 function daysLeft(fecha){ if (!fecha) return null; const d = new Date(fecha + "T00:00:00"); if (isNaN(d)) return null; return Math.round((d - today()) / 864e5); }
 function fmtDate(fecha){ if (!fecha) return "Por confirmar"; const d = new Date(fecha + "T12:00:00"); if (isNaN(d)) return "Por confirmar"; return d.toLocaleDateString("es-PE", {weekday:"long", day:"numeric", month:"long", year:"numeric"}); }
 function fmtShort(fecha){ if (!fecha) return "Por confirmar"; const d = new Date(fecha + "T12:00:00"); if (isNaN(d)) return "Por confirmar"; return d.toLocaleDateString("es-PE", {day:"numeric", month:"short", year:"numeric"}); }
-function fmtHora(h){ if (!h) return ""; const [H, M] = h.split(":").map(Number); if (isNaN(H)) return ""; const ap = H >= 12 ? "p. m." : "a. m."; return ((H % 12) || 12) + ":" + String(M || 0).padStart(2, "0") + " " + ap; }
+function fmtHora(h){ if (!h) return ""; const [H, M] = h.split(":").map(Number); if (isNaN(H)) return ""; const ap = H >= 12 ? "p.\u00a0m." : "a.\u00a0m."; return ((H % 12) || 12) + ":" + String(M || 0).padStart(2, "0") + "\u00a0" + ap; }
 function money(n){ if (n === "" || n == null || isNaN(Number(n))) return ""; return "US$ " + Number(n).toLocaleString("es-PE", {minimumFractionDigits:2, maximumFractionDigits:2}); }
 function leftLabel(n){ if (n == null) return "Sin fecha"; if (n < 0) return "Ya pasó"; if (n === 0) return "Es hoy"; if (n === 1) return "Falta 1 día"; return "Faltan " + n + " días"; }
 function slug(s){ return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 28); }
