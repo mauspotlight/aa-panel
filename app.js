@@ -631,6 +631,13 @@ let tx = null;
 document.addEventListener("touchstart", e => { if (e.target.closest(".lb")) tx = e.touches[0].clientX; }, {passive:true});
 document.addEventListener("touchend", e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) acts[dx > 0 ? "lb-prev" : "lb-next"](); }, {passive:true});
 
+/* ---------- sin zoom: pellizco ni Ctrl + rueda ---------- */
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, {passive:false});
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault(); });
+window.addEventListener("scroll", () => { if (window.scrollX !== 0) window.scrollTo(0, window.scrollY); }, {passive:true});
+
 /* ---------- arranque ---------- */
 function afterFirstData(){
   if (MODE === "novia"){

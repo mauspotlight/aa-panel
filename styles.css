@@ -262,3 +262,9 @@ select{width:100%;font:inherit;font-weight:300;font-size:16px;color:var(--ink);b
 /* autocompletado del navegador: mismo fondo y letra que el resto de campos */
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px var(--field) inset;box-shadow:0 0 0 1000px var(--field) inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink);font-family:var(--body);font-weight:300;font-size:16px;transition:background-color 9999s ease 0s}
 input:autofill{background:var(--field);color:var(--ink)}
+
+/* sin zoom ni desplazamiento lateral en ninguna pantalla */
+html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{width:100%;position:relative}
+*{-webkit-tap-highlight-color:transparent}
+button,a,label,input,select,textarea{touch-action:manipulation}
