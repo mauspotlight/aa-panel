@@ -306,3 +306,9 @@ input,textarea{-webkit-user-select:text;user-select:text;pointer-events:auto}
   main.wrap{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   .sysnote{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 }
+
+/* pantalla breve mientras se recupera una sesión abierta */
+.boot{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:var(--primary)}
+.boot .mark{color:#fff;animation:bootfade 1.4s ease-in-out infinite alternate}
+@keyframes bootfade{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.boot .mark{animation:none}}

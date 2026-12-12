@@ -1,8 +1,8 @@
 "use strict";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, deleteUser, sendPasswordResetEmail, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
+// Firebase se carga en segundo plano: la pantalla de login aparece de inmediato
+let initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, deleteUser, sendPasswordResetEmail, setPersistence, inMemoryPersistence, browserLocalPersistence;
+let getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, addDoc, getDocs;
+let auth, fdb, secAuth;
 const firebaseConfig = {
   apiKey: "AIzaSyDO8TrioJ0d8L0HgyvyMtMt6rWTHQ9lzXo",
   authDomain: "aa-panel-e4566.firebaseapp.com",
@@ -11,14 +11,18 @@ const firebaseConfig = {
   messagingSenderId: "463544231485",
   appId: "1:463544231485:web:0331952c8d9ccdf083ac54"
 };
-const fbApp = initializeApp(firebaseConfig);
-const auth = getAuth(fbApp);
-const fdb = getFirestore(fbApp);
-// Segunda conexión, solo para crear o cambiar las cuentas de las novias sin cerrar la sesión de la maquilladora
-const fbSec = initializeApp(firebaseConfig, "cuentas-novias");
-const secAuth = getAuth(fbSec);
-setPersistence(secAuth, inMemoryPersistence).catch(() => {});
-setPersistence(auth, browserLocalPersistence).catch(() => {});
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const fbReady = Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]).then(([A, U, F]) => {
+  ({initializeApp} = A);
+  ({getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, deleteUser, sendPasswordResetEmail, setPersistence, inMemoryPersistence, browserLocalPersistence} = U);
+  ({getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, addDoc, getDocs} = F);
+  const fbApp = initializeApp(firebaseConfig);
+  auth = getAuth(fbApp); fdb = getFirestore(fbApp);
+  // Segunda conexión, solo para crear o cambiar las cuentas de las novias sin cerrar la sesión de la maquilladora
+  secAuth = getAuth(initializeApp(firebaseConfig, "cuentas-novias"));
+  setPersistence(secAuth, inMemoryPersistence).catch(() => {});
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
+});
 
 const MODE = document.body.dataset.mode === "admin" ? "admin" : "novia";
 const EMAIL_DOMAIN = "novias.aapanel.app";
@@ -204,7 +208,7 @@ function onData(){
   if (S.view === "portal" && S.preview && !S.brides[S.sel]){ S.view = "admin"; S.preview = false; S.dirty = false; }
   if (!S.dirty && !S.pvDirty && !S.busy) render();
 }
-function logout(){ stopListening(); S.session = null; S.view = "login"; S.sel = null; S.preview = false; S.dirty = false; S.pvDirty = false; S.prevSeen = {}; S.priv = {}; closeModal(); render(); signOut(auth).catch(() => {}); }
+function logout(){ remember(false); stopListening(); S.session = null; S.view = "login"; S.sel = null; S.preview = false; S.dirty = false; S.pvDirty = false; S.prevSeen = {}; S.priv = {}; closeModal(); render(); signOut(auth).catch(() => {}); }
 
 /* ---------- vistas ---------- */
 function topBar(right){ return '<header class="top"><div class="wrap"><span class="mark">Arenna Makeup</span><div class="top-right">' + right + "</div></div></header>"; }
@@ -215,19 +219,15 @@ function sysNote(){
 
 function viewLogin(){
   const novia = S.loginTab === "novia"; let form;
-  if (novia && !S.ready){
-    form = '<p class="muted">Cargando…</p>';
-  } else if (novia){
+  if (novia){
     form = '<form id="f-login-novia" class="stack" autocomplete="off">' +
       '<label class="f"><span>Usuario</span><input type="text" id="ln-user" name="usuario" autocapitalize="none" spellcheck="false" required></label>' +
       '<label class="f"><span>Contraseña</span><input type="password" id="ln-code" name="codigo" inputmode="numeric" spellcheck="false" required></label>' +
       '<p class="err" id="login-err"></p><button class="btn" type="submit">Entrar a mi portal</button>' +
       '<p class="hint">Tu usuario y tu contraseña te los entrega Arenna al reservar.</p></form>';
-  } else if (!S.ready){
-    form = '<p class="muted">Cargando…</p>';
-  } else if (S.adminHash === null){
+  } else if (S.ready && S.adminHash === null){
     form = '<p class="err">No pudimos conectar con los datos. Vuelve a abrir el portal en un momento.</p>';
-  } else if (S.adminHash === ""){
+  } else if (S.ready && S.adminHash === ""){
     form = '<form id="f-setup" class="stack"><p>Primera vez aquí. Crea la cuenta con la que entrarás a tu panel.</p>' +
       '<label class="f"><span>Correo</span><input type="email" id="su-mail" name="correo" autocomplete="email" required></label>' +
       '<label class="f"><span>Nueva clave</span><input type="password" id="su-a" name="a" minlength="6" autocomplete="new-password" required></label>' +
@@ -416,7 +416,7 @@ function viewDetail(){
 
 function render(){
   const app = $("#app"); const y = window.scrollY; const pn = $("#pv-notas"); if (S.pvDirty && pn) S.privDraft = pn.value;
-  app.innerHTML = S.view === "admin" ? viewAdmin() : S.view === "detail" ? viewDetail() : S.view === "portal" ? viewPortal() : viewLogin();
+  app.innerHTML = S.view === "boot" ? '<div class="boot"><span class="mark">Arenna Makeup</span></div>' : S.view === "admin" ? viewAdmin() : S.view === "detail" ? viewDetail() : S.view === "portal" ? viewPortal() : viewLogin();
   window.scrollTo(0, y);
 }
 function go(view, top){ S.view = view; S.dirty = false; S.pvDirty = false; render(); if (top !== false) window.scrollTo(0, 0); }
@@ -460,6 +460,7 @@ async function guard(p, okMsg){ try { await p; if (okMsg) toast(okMsg); return t
 /* ---------- acciones ---------- */
 const acts = {
   async forgot(){
+    try { await fbReady; } catch (e) { return; }
     const m = $("#la-mail"); const mail = m && m.value.trim();
     if (!mail){ $("#login-err").textContent = "Escribe tu correo y vuelve a tocar «Olvidé mi clave»."; return; }
     try { await sendPasswordResetEmail(auth, mail); toast("Te enviamos un correo para cambiar tu clave."); } catch (e) { $("#login-err").textContent = "No pudimos enviar el correo. Revisa que esté bien escrito."; }
@@ -610,7 +611,7 @@ async function onFile(input){
 document.addEventListener("click", e => { if (S.bellOpen && !e.target.closest(".bell-wrap")) { S.bellOpen = false; render(); } });
 document.addEventListener("click", e => { const a = e.target.closest('a[href^="data:"]'); if (a){ e.preventDefault(); openFoto(a.getAttribute("href")); } });
 document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if (!el) return; const fn = acts[el.dataset.act]; if (fn) fn(el, e); });
-document.addEventListener("submit", e => { e.preventDefault(); const fn = forms[e.target.id]; if (fn) fn(e.target); });
+document.addEventListener("submit", async e => { e.preventDefault(); const fn = forms[e.target.id]; if (!fn) return; try { await fbReady; } catch (err) { toast("No hay conexión. Revisa tu internet e inténtalo otra vez."); return; } fn(e.target); });
 document.addEventListener("input", e => {
   if (e.target.closest("#f-priv")) S.pvDirty = true; else if (e.target.closest("[data-track]") && e.target.type !== "file") S.dirty = true;
   if (e.target.id === "nw-nombre"){ const u = $("#nw-user"); if (u && !u.dataset.touched) u.value = slug(e.target.value); }
@@ -638,12 +639,14 @@ document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, 
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault(); });
 
 /* ---------- arranque ---------- */
+const SES = "aa-sesion-" + MODE;
+const remember = on => { try { if (on) localStorage.setItem(SES, "1"); else localStorage.removeItem(SES); } catch (e) {} };
 function afterFirstData(){
   if (MODE === "novia"){
     const ids = Object.keys(S.brides);
     if (!ids.length){ S.view = "login"; render(); const e = $("#login-err"); if (e) e.textContent = "Esta cuenta no tiene un portal de novia."; signOut(auth).catch(() => {}); return; }
-    S.sel = ids[0]; S.session = {role:"novia", id:ids[0]}; S.preview = false; go("portal");
-  } else { S.session = {role:"admin"}; go("admin"); }
+    S.sel = ids[0]; S.session = {role:"novia", id:ids[0]}; S.preview = false; remember(true); go("portal");
+  } else { S.session = {role:"admin"}; remember(true); go("admin"); }
 }
 function enterAs(user){
   if (MODE === "admin"){
@@ -654,12 +657,17 @@ function enterAs(user){
     listenBrides(query(collection(fdb, "novias"), where("uid", "==", user.uid)));
   }
 }
+try { if (localStorage.getItem(SES)) S.view = "boot"; } catch (e) {}
 render();
-store.init().then(() => {
-  render();
+fbReady.then(() => store.init()).then(() => {
+  if (S.view === "login" && MODE === "admin" && !S.adminHash) render();
   onAuthStateChanged(auth, user => {
     if (S.settingUp) return;
     if (user){ if (!S.session) enterAs(user); }
-    else if (S.session){ stopListening(); S.session = null; S.view = "login"; S.sel = null; render(); }
+    else {
+      remember(false);
+      if (S.session){ stopListening(); S.session = null; S.view = "login"; S.sel = null; render(); }
+      else if (S.view === "boot"){ S.view = "login"; render(); }
+    }
   });
-});
+}).catch(() => { S.ready = true; S.adminHash = null; if (S.view === "boot") S.view = "login"; render(); });
