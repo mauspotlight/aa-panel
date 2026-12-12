@@ -65,7 +65,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* formularios */
 label.f{display:flex;flex-direction:column;gap:8px}
 label.f>span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:400}
-input[type=text],input[type=password],input[type=date],input[type=time],input[type=number],textarea{width:100%;font:inherit;font-weight:300;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:2px;padding:12px 14px}
+input[type=text],input[type=password],input[type=date],input[type=time],input[type=number],input[type=email],textarea{width:100%;font:inherit;font-weight:300;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:2px;padding:12px 14px;line-height:1.5;-webkit-appearance:none;appearance:none}
+input[type=text],input[type=password],input[type=email],input[type=date],input[type=time],input[type=number],select{height:50px;font-family:var(--body)}
+input[type=password]{letter-spacing:.12em}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7;font-family:var(--body);font-weight:300}
 textarea{min-height:104px;resize:vertical;line-height:1.55}
 input:focus,textarea:focus{outline:2px solid var(--clay);outline-offset:1px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
