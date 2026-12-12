@@ -208,7 +208,55 @@ function onData(){
   if (S.view === "portal" && S.preview && !S.brides[S.sel]){ S.view = "admin"; S.preview = false; S.dirty = false; }
   if (!S.dirty && !S.pvDirty && !S.busy) render();
 }
-function logout(){ remember(false); stopListening(); S.session = null; S.view = "login"; S.sel = null; S.preview = false; S.dirty = false; S.pvDirty = false; S.prevSeen = {}; S.priv = {}; closeModal(); render(); signOut(auth).catch(() => {}); }
+function logout(){ remember(false); bioSetUnlocked(false); stopListening(); S.session = null; S.view = "login"; S.sel = null; S.preview = false; S.dirty = false; S.pvDirty = false; S.prevSeen = {}; S.priv = {}; closeModal(); render(); signOut(auth).catch(() => {}); }
+
+/* ---------- Face ID / Touch ID (bloqueo del panel en este dispositivo) ---------- */
+const BIO = "aa-bio";
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+function bioGet(){ try { return JSON.parse(localStorage.getItem(BIO) || "null"); } catch (e) { return null; } }
+function bioFor(uid){ const b = bioGet(); return b && b.uid === uid ? b : null; }
+function bioUnlocked(){ try { return sessionStorage.getItem(BIO + "-ok") === "1"; } catch (e) { return false; } }
+function bioSetUnlocked(on){ try { if (on) sessionStorage.setItem(BIO + "-ok", "1"); else sessionStorage.removeItem(BIO + "-ok"); } catch (e) {} }
+const bioName = () => /iPhone|iPad|iPod/.test(navigator.userAgent) ? "Face ID" : /Macintosh/.test(navigator.userAgent) ? "Touch ID" : "huella o rostro";
+async function bioCheck(){
+  try { S.bioAvail = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { S.bioAvail = false; }
+}
+async function bioRegister(){
+  const u = auth.currentUser; if (!u) return false;
+  const cred = await navigator.credentials.create({publicKey:{
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp: {name: "Arenna Panel"},
+    user: {id: new TextEncoder().encode(u.uid), name: u.email || "maquilladora", displayName: "Maquilladora Arenna"},
+    pubKeyCredParams: [{type:"public-key", alg:-7}, {type:"public-key", alg:-257}],
+    authenticatorSelection: {authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred"},
+    timeout: 60000, attestation: "none"
+  }});
+  localStorage.setItem(BIO, JSON.stringify({id: b64(cred.rawId), uid: u.uid}));
+  bioSetUnlocked(true); return true;
+}
+async function bioVerify(){
+  const b = bioGet(); if (!b) return false;
+  await navigator.credentials.get({publicKey:{
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials: [{type:"public-key", id: unb64(b.id), transports:["internal"]}],
+    userVerification: "required", timeout: 60000
+  }});
+  return true;
+}
+function adminRight(){
+  const on = auth && auth.currentUser && bioFor(auth.currentUser.uid);
+  return '<span class="small muted top-who">Panel de la maquilladora</span>' +
+    (S.bioAvail || on ? '<button class="link" data-act="bio-menu">' + (on ? bioName() + " activo" : "Activar " + bioName()) + "</button>" : "") +
+    (on ? '<button class="link" data-act="bio-lock">Bloquear</button>' : "") +
+    '<button class="link" data-act="logout">Salir</button>';
+}
+function viewLock(){
+  return '<div class="login admin"><aside class="login-side"><span class="mark">Arenna Makeup</span><div><p class="eyebrow">Panel de la maquilladora</p><h1 style="margin-top:16px">Mis novias,<br><em>en orden</em></h1></div><p class="eyebrow">Maquillaje profesional</p></aside>' +
+    '<main class="login-main"><div class="login-box"><p class="eyebrow">Panel bloqueado</p><h2 style="margin:10px 0 28px">Desbloquea <em>tu panel</em></h2>' +
+    '<div class="stack"><button class="btn" type="button" data-act="bio-unlock">Desbloquear con ' + bioName() + '</button><p class="err" id="login-err"></p>' +
+    '<button type="button" class="link" style="align-self:flex-start" data-act="bio-password">Entrar con correo y clave</button></div></div></main></div>';
+}
 
 /* ---------- vistas ---------- */
 function topBar(right){ return '<header class="top"><div class="wrap"><span class="mark">Arenna Makeup</span><div class="top-right">' + right + "</div></div></header>"; }
@@ -351,7 +399,7 @@ function viewAdmin(){
   let list;
   if (!all.length) list = '<div class="empty"><h3>Aún no hay novias</h3><p class="muted" style="margin:10px 0 22px">Crea el primer perfil para darle su acceso.</p><button class="btn" data-act="new">Nueva novia</button></div>';
   else list = '<div class="list">' + up.map(brideRow).join("") + (past.length ? '<p class="eyebrow list-label">Bodas realizadas</p>' + past.map(brideRow).join("") : "") + "</div>";
-  return topBar('<span class="small muted">Panel de la maquilladora</span><button class="link" data-act="logout">Salir</button>') +
+  return topBar(adminRight()) +
     '<main class="wrap"><div class="page-head"><div><p class="eyebrow">Agenda</p><h1 style="margin-top:10px">Mis <em>novias</em></h1></div><div class="row" style="gap:12px">' + bell + '<button class="btn" data-act="new">Nueva novia</button></div></div>' + stats + list + "</main>" + sysNote();
 }
 
@@ -377,7 +425,7 @@ function viewDetail(){
   const tag = k => changed[k] ? ' <span class="pill new sm">Nuevo</span>' : "";
   const arr = f.arreglos === "si" ? "Sí" + (f.arreglosTipos.length ? ": " + esc(f.arreglosTipos.join(", ")) : "") + (f.arreglosDetalle ? "\n" + esc(f.arreglosDetalle) : "") : f.arreglos === "no" ? "No" : '<span class="muted">Sin completar</span>';
   const privLoaded = S.priv[S.sel] != null;
-  return topBar('<span class="small muted">Panel de la maquilladora</span><button class="link" data-act="logout">Salir</button>') +
+  return topBar(adminRight()) +
     '<main class="wrap"><button class="link back" data-act="list">← Todas las novias</button>' +
     '<div class="detail-head"><div><p class="eyebrow">Boda · ' + esc(fmtDate(b.fechaBoda)) + '</p><h1 style="margin-top:10px">' + esc(b.nombre) + '</h1></div><div class="row"><span class="pill dark">' + leftLabel(daysLeft(b.fechaBoda)) + '</span><button class="btn ghost sm" data-act="preview">Ver como novia</button></div></div>' +
     '<div class="cols"><div class="stack" style="gap:24px">' +
@@ -416,7 +464,7 @@ function viewDetail(){
 
 function render(){
   const app = $("#app"); const y = window.scrollY; const pn = $("#pv-notas"); if (S.pvDirty && pn) S.privDraft = pn.value;
-  app.innerHTML = S.view === "boot" ? '<div class="boot"><span class="mark">Arenna Makeup</span></div>' : S.view === "admin" ? viewAdmin() : S.view === "detail" ? viewDetail() : S.view === "portal" ? viewPortal() : viewLogin();
+  app.innerHTML = S.view === "lock" ? viewLock() : S.view === "boot" ? '<div class="boot"><span class="mark">Arenna Makeup</span></div>' : S.view === "admin" ? viewAdmin() : S.view === "detail" ? viewDetail() : S.view === "portal" ? viewPortal() : viewLogin();
   window.scrollTo(0, y);
 }
 function go(view, top){ S.view = view; S.dirty = false; S.pvDirty = false; render(); if (top !== false) window.scrollTo(0, 0); }
@@ -459,6 +507,27 @@ async function guard(p, okMsg){ try { await p; if (okMsg) toast(okMsg); return t
 
 /* ---------- acciones ---------- */
 const acts = {
+  "bio-menu"(){
+    const on = auth.currentUser && bioFor(auth.currentUser.uid); const n = bioName();
+    openModal("<h3>" + n + '</h3><p class="muted" style="margin-bottom:22px">' + (on
+      ? "Está activo en este dispositivo. Cada vez que abras el panel te pedirá " + n + " antes de mostrar tus novias."
+      : "Actívalo para abrir el panel con " + n + " en este dispositivo, sin escribir tu clave cada vez.") + '</p><div class="row">' +
+      (on ? '<button class="btn ghost" data-act="bio-off">Desactivar</button>' : '<button class="btn" data-act="bio-on">Activar ' + n + "</button>") +
+      '<button class="btn ghost" data-act="close">' + (on ? "Listo" : "Ahora no") + "</button></div>");
+  },
+  async "bio-on"(el){
+    el.disabled = true;
+    try { await bioRegister(); closeModal(); render(); toast(bioName() + " activado en este dispositivo."); }
+    catch (e) { el.disabled = false; toast(e && e.name === "NotAllowedError" ? "Se canceló. Puedes activarlo cuando quieras." : "Este dispositivo no permitió activar " + bioName() + "."); }
+  },
+  "bio-off"(){ try { localStorage.removeItem(BIO); } catch (e) {} closeModal(); render(); toast(bioName() + " desactivado en este dispositivo."); },
+  "bio-lock"(){ bioSetUnlocked(false); S.pendingUser = auth.currentUser; stopListening(); S.session = null; S.sel = null; S.view = "lock"; closeModal(); render(); window.scrollTo(0, 0); },
+  async "bio-unlock"(el){
+    el.disabled = true; const err = $("#login-err"); if (err) err.textContent = "";
+    try { await fbReady; await bioVerify(); bioSetUnlocked(true); const u = S.pendingUser || auth.currentUser; S.pendingUser = null; if (u) enterAs(u); else { S.view = "login"; render(); } }
+    catch (e) { el.disabled = false; if (err) err.textContent = "No se pudo verificar. Inténtalo otra vez o entra con tu correo y clave."; }
+  },
+  "bio-password"(){ S.pendingUser = null; bioSetUnlocked(false); S.view = "login"; render(); signOut(auth).catch(() => {}); },
   async forgot(){
     try { await fbReady; } catch (e) { return; }
     const m = $("#la-mail"); const mail = m && m.value.trim();
@@ -529,8 +598,9 @@ const forms = {
   },
   async "f-login-admin"(fm){
     const err = $("#login-err"); const btn = fm.querySelector("button[type=submit]"); btn.disabled = true; err.textContent = "";
+    bioSetUnlocked(true);
     try { await signInWithEmailAndPassword(auth, fm.correo.value.trim(), fm.clave.value); }
-    catch (e) { err.textContent = e && e.code === "auth/too-many-requests" ? "Demasiados intentos. Espera unos minutos e inténtalo otra vez." : "Correo o clave incorrectos."; btn.disabled = false; }
+    catch (e) { bioSetUnlocked(false); err.textContent = e && e.code === "auth/too-many-requests" ? "Demasiados intentos. Espera unos minutos e inténtalo otra vez." : "Correo o clave incorrectos."; btn.disabled = false; }
   },
   async "f-setup"(fm){
     const err = $("#login-err"); if (fm.a.value.length < 6){ err.textContent = "Usa al menos 6 caracteres."; return; }
@@ -646,7 +716,11 @@ function afterFirstData(){
     const ids = Object.keys(S.brides);
     if (!ids.length){ S.view = "login"; render(); const e = $("#login-err"); if (e) e.textContent = "Esta cuenta no tiene un portal de novia."; signOut(auth).catch(() => {}); return; }
     S.sel = ids[0]; S.session = {role:"novia", id:ids[0]}; S.preview = false; remember(true); go("portal");
-  } else { S.session = {role:"admin"}; remember(true); go("admin"); }
+  } else {
+    S.session = {role:"admin"}; remember(true); go("admin");
+    const ask = () => { let asked = false; try { asked = !!localStorage.getItem(BIO + "-asked"); localStorage.setItem(BIO + "-asked", "1"); } catch (e) {} if (!asked && S.bioAvail && auth.currentUser && !bioFor(auth.currentUser.uid)) acts["bio-menu"](); };
+    if (S.bioAvail === undefined) bioCheck().then(ask); else ask();
+  }
 }
 function enterAs(user){
   if (MODE === "admin"){
@@ -659,11 +733,16 @@ function enterAs(user){
 }
 try { if (localStorage.getItem(SES)) S.view = "boot"; } catch (e) {}
 render();
+if (MODE === "admin") bioCheck().then(() => { if (S.view === "admin") render(); });
 fbReady.then(() => store.init()).then(() => {
   if (S.view === "login" && MODE === "admin" && !S.adminHash) render();
   onAuthStateChanged(auth, user => {
     if (S.settingUp) return;
-    if (user){ if (!S.session) enterAs(user); }
+    if (user){
+      if (S.session || S.view === "lock") return;
+      if (MODE === "admin" && bioFor(user.uid) && !bioUnlocked()){ S.pendingUser = user; S.view = "lock"; render(); return; }
+      enterAs(user);
+    }
     else {
       remember(false);
       if (S.session){ stopListening(); S.session = null; S.view = "login"; S.sel = null; render(); }

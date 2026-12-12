@@ -312,3 +312,5 @@ input,textarea{-webkit-user-select:text;user-select:text;pointer-events:auto}
 .boot .mark{color:#fff;animation:bootfade 1.4s ease-in-out infinite alternate}
 @keyframes bootfade{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.boot .mark{animation:none}}
+
+@media (max-width:520px){ .top-who{display:none} .top-right{gap:16px} }
