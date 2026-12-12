@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function adminDoc() { return /databases/$(database)/documents/config/admin; }
+    function isAdmin() { return signedIn() && exists(adminDoc()) && get(adminDoc()).data.uid == request.auth.uid; }
+    function ownsNovia(nid) { return signedIn() && get(/databases/$(database)/documents/novias/$(nid)).data.uid == request.auth.uid; }
+
+    // Quién es la maquilladora (la primera cuenta que se crea en el panel)
+    match /config/admin {
+      allow get: if true;
+      allow create: if signedIn() && !exists(adminDoc())
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Perfil de cada novia: la maquilladora todo; la novia solo lo suyo y solo su ficha
+    match /novias/{nid} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ficha', 'historial', 'ultimoCambioNovia']));
+    }
+
+    // Notas privadas: solo la maquilladora
+    match /privado/{nid} {
+      allow read, write: if isAdmin();
+    }
+
+    // Fotos y contrato (guardados comprimidos en la base de datos)
+    match /fotos/{fid} {
+      allow read: if isAdmin() || ownsNovia(resource.data.novia);
+      allow create: if (isAdmin() || (ownsNovia(request.resource.data.novia) && request.resource.data.tipo in ['rostro', 'cabello']))
+        && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin() || (ownsNovia(resource.data.novia) && resource.data.tipo in ['rostro', 'cabello']);
+      allow update: if false;
+    }
+  }
+}
