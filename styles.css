@@ -2,27 +2,27 @@
    Layout: barra fina arriba, contenido en columna de 1120px, tarjetas planas con filete. Un solo tema (claro). */
 :root{
   color-scheme: light;
-  --bg: oklch(97.2% .011 85);
-  --card: oklch(95.5% .013 84);
-  --sand: oklch(92.5% .016 83);
-  --accent: oklch(87.8% .026 76);
+  --bg: #f9f5ee;
+  --card: #f4f0e7;
+  --sand: #ebe5db;
+  --accent: #e1d5c4;
   --clay: #c59783;
   --ink: #5c5652; /* gris cálido, 6.6:1 sobre el fondo */
   --primary: #c59783; /* rose gold con texto claro */
   --primary-hover: #b5836e;
   --on-primary: #ffffff;
-  --muted: oklch(52% .02 62);
-  --line: oklch(87.8% .018 80);
-  --field: oklch(99% .004 85);
-  --danger: oklch(53% .15 25);
-  --ok: oklch(50% .06 150);
-  --warn: oklch(55% .1 60);
+  --muted: #72675d;
+  --line: #ddd6ca;
+  --field: #fdfcf9;
+  --danger: #b2403d;
+  --ok: #4a6d51;
+  --warn: #9c622f;
   --display: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
   --body: "Jost", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;max-width:100%;overflow-x:hidden}
-@supports (overflow-x:clip){html,body{overflow-x:clip}}
+html{margin:0}
+body{margin:0;max-width:100%;overflow-x:hidden}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:300;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.1;text-wrap:balance;letter-spacing:.005em}
@@ -211,7 +211,7 @@ select{width:100%;font:inherit;font-weight:300;font-size:16px;color:var(--ink);b
 .g-open:hover img{transform:scale(1.03)}
 .g-del{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:color-mix(in oklch,var(--ink) 70%,transparent);color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 .g-del:hover{background:var(--danger)}
-.overlay.lb{background:color-mix(in oklch,oklch(15% .01 60) 92%,transparent);padding:16px}
+.overlay.lb{background:color-mix(in oklch,#0e0a07 92%,transparent);padding:16px}
 .lb-box{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:min(1000px,100%);max-height:100%}
 .lb-box img{max-height:calc(100vh - 110px);max-width:100%;object-fit:contain;border-radius:2px}
 .lb-bar{display:flex;align-items:center;gap:16px;color:#fff;font-size:14px;flex-wrap:wrap;justify-content:center}
@@ -264,7 +264,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 input:autofill{background:var(--field);color:var(--ink)}
 
 /* sin zoom ni desplazamiento lateral en ninguna pantalla */
-html,body{overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%}
 body{width:100%}
 *{-webkit-tap-highlight-color:transparent}
 button,a{touch-action:manipulation}
@@ -314,3 +314,7 @@ input,textarea{-webkit-user-select:text;user-select:text;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.boot .mark{animation:none}}
 
 @media (max-width:520px){ .top-who{display:none} .top-right{gap:16px} }
+
+/* Safari en iPhone: los toques sobre elementos con acción deben registrarse siempre */
+[data-act]{cursor:pointer}
+input,textarea,select{-webkit-touch-callout:default;touch-action:auto}

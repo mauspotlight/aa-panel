@@ -703,8 +703,7 @@ document.addEventListener("touchstart", e => { if (e.target.closest(".lb")) tx =
 document.addEventListener("touchend", e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) acts[dx > 0 ? "lb-prev" : "lb-next"](); }, {passive:true});
 
 /* ---------- sin zoom: pellizco ni Ctrl + rueda ---------- */
-["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
-document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => { if (!(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) e.preventDefault(); }));
 document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, {passive:false});
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault(); });
 
@@ -731,11 +730,12 @@ function enterAs(user){
     listenBrides(query(collection(fdb, "novias"), where("uid", "==", user.uid)));
   }
 }
+function isTyping(){ const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 try { if (localStorage.getItem(SES)) S.view = "boot"; } catch (e) {}
 render();
 if (MODE === "admin") bioCheck().then(() => { if (S.view === "admin") render(); });
 fbReady.then(() => store.init()).then(() => {
-  if (S.view === "login" && MODE === "admin" && !S.adminHash) render();
+  if (S.view === "login" && MODE === "admin" && !S.adminHash && !isTyping()) render();
   onAuthStateChanged(auth, user => {
     if (S.settingUp) return;
     if (user){
@@ -749,4 +749,4 @@ fbReady.then(() => store.init()).then(() => {
       else if (S.view === "boot"){ S.view = "login"; render(); }
     }
   });
-}).catch(() => { S.ready = true; S.adminHash = null; if (S.view === "boot") S.view = "login"; render(); });
+}).catch(err => { console.error(err); S.ready = true; S.adminHash = null; if (S.view === "boot"){ S.view = "login"; render(); } else if (!isTyping()) render(); });

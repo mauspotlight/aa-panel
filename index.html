@@ -20,13 +20,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body data-mode="novia">
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <noscript><p style="padding:24px;font-family:sans-serif">Activa JavaScript para usar el portal.</p></noscript>
-<script type="module" src="app.js?v=8"></script>
+<script>
+if (/debug/.test(location.search)) {
+  var box = document.createElement("pre"); box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;max-height:40vh;overflow:auto;z-index:99;background:#222;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:6px;white-space:pre-wrap";
+  var log = function (m) { if (!box.parentNode) document.body.appendChild(box); box.textContent += m + "\n"; };
+  window.addEventListener("error", function (e) { log("Error: " + e.message + " (" + (e.filename || "").split("/").pop() + ":" + e.lineno + ")"); });
+  window.addEventListener("unhandledrejection", function (e) { log("Promesa: " + (e.reason && (e.reason.code || e.reason.message) || e.reason)); });
+  document.addEventListener("focusin", function (e) { log("foco: " + (e.target.id || e.target.tagName)); });
+  log("Navegador: " + navigator.userAgent);
+}
+</script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
