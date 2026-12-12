@@ -636,7 +636,6 @@ document.addEventListener("touchend", e => { if (tx == null) return; const dx = 
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
 document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, {passive:false});
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault(); });
-window.addEventListener("scroll", () => { if (window.scrollX !== 0) window.scrollTo(0, window.scrollY); }, {passive:true});
 
 /* ---------- arranque ---------- */
 function afterFirstData(){

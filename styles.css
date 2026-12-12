@@ -264,10 +264,11 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 input:autofill{background:var(--field);color:var(--ink)}
 
 /* sin zoom ni desplazamiento lateral en ninguna pantalla */
-html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{width:100%;position:relative}
+html,body{overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+body{width:100%}
 *{-webkit-tap-highlight-color:transparent}
-button,a,label,input,select,textarea{touch-action:manipulation}
+button,a{touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text;pointer-events:auto}
 
 /* ajustes finos para celular */
 @media (max-width:860px){
@@ -287,3 +288,21 @@ button,a,label,input,select,textarea{touch-action:manipulation}
   .hero{padding:36px 0 24px}
 }
 .code{font-family:var(--body);font-weight:400;letter-spacing:.06em}
+
+/* más aire arriba y abajo en el celular */
+@media (max-width:860px){
+  .login-main{padding:44px 24px calc(72px + env(safe-area-inset-bottom))}
+  .login-side{padding-top:44px;padding-bottom:40px}
+}
+@media (max-width:520px){
+  .top .wrap{padding-top:10px;padding-bottom:10px}
+  .page-head{padding:40px 0 28px}
+  .hero{padding:44px 0 28px}
+  .section{padding:36px 0}
+  .back{margin-top:32px}
+  .detail-head{padding:24px 0 32px}
+  .list{margin-top:32px}
+  .stack{gap:20px}
+  main.wrap{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .sysnote{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+}
